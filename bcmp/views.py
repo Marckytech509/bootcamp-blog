@@ -11,7 +11,7 @@ from .models import Post, Comment
 from django import template
 from django.template.loader import get_template 
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
+from django.core.paginator import Paginator
 
 from .forms import NewsUserForm, ContactForm
 from . models import NewsUsers, Contact
@@ -107,90 +107,25 @@ def register(request):
 
 
 def pageA(request):
-    if request.user.is_authenticated:
-        latest = Post.objects.order_by('-timestamp')[0:3]
-        posts_list = Post.objects.all()
-        paginator = Paginator(posts_list, 5)
-        page = request.GET.get('page')
-        try:
-            posts = paginator.page(page)
-        except PageNotAnInteger:
-            posts = paginator.page(1)
-        except EmptyPage:
-            posts = paginator.page(paginator.num_pages)
-        context = {
-            'posts': posts,
-            'paginate': True
-        }
-        return render(request, 'bcmp/acceuilU.html', {'posts': posts})
-    else:
-        latest = Post.objects.order_by('-timestamp')[0:3]
-        posts_list = Post.objects.all()
-        paginator = Paginator(posts_list, 5)
-        page = request.GET.get('page')
-        try:
-            posts = paginator.page(page)
-        except PageNotAnInteger:
-            posts = paginator.page(1)
-        except EmptyPage:
-            posts = paginator.page(paginator.num_pages)
-        context = {
-            'posts': posts,
-            'paginate': True
-        }
-        return render(request, 'bcmp/acceuil.html', {'posts': posts})
-    
+    posts = Paginator(Post.objects.all(), 5).get_page(request.GET.get('page'))
+    template = 'bcmp/acceuilU.html' if request.user.is_authenticated else 'bcmp/acceuil.html'
+    return render(request, template, {'posts': posts})
+
 
 # @login_required(login_url='/Connecter/')
 def post_detail(request, year, month, day, post):
     post = get_object_or_404(Post, slug=post)
     comments = post.comments.filter(active=True)
-    print (comments)  
-        # for comment in comments:
-        #   for reply in comment.replies.all():
-        #       print reply.body
-        #       # print reply.__dict__
-
-        # rpy = Comment.objects.filter(active=True) 
-        
     if request.method == 'POST':
-            comment_form = CommentForm(data=request.POST)
-            if comment_form.is_valid():
-                new_comment = comment_form.save(commit=False)
-                # Assign the current post to the comment
-                new_comment.post = post
-                # Save the comment to the database
-                new_comment.save()
-
-
-                posts_list = Post.objects.all()
-                paginator = Paginator(posts_list, 4)
-                page = request.GET.get('page')
-                try:
-                    posts = paginator.page(page)
-                except PageNotAnInteger:
-                    posts = paginator.page(1)
-                except EmptyPage:
-                    posts = paginator.page(paginator.num_pages)
-                context = {
-                    'posts': posts,
-                    'paginate': True
-                }
+        comment_form = CommentForm(data=request.POST)
+        if comment_form.is_valid():
+            new_comment = comment_form.save(commit=False)
+            new_comment.post = post
+            new_comment.save()
     else:
         comment_form = CommentForm()
-        posts_list = Post.objects.all()
-        paginator = Paginator(posts_list, 4)
-        page = request.GET.get('page')
-        try:
-            posts = paginator.page(page)
-        except PageNotAnInteger:
-            posts = paginator.page(1)
-        except EmptyPage:
-            posts = paginator.page(paginator.num_pages)
-        context = {
-            'posts': posts,
-            'paginate': True
-        }
+
+    posts = Paginator(Post.objects.all(), 4).get_page(request.GET.get('page'))
     return render(request,'bcmp/post_detail.html',
         {'posts': posts,
         'post': post,
